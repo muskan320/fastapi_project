@@ -1,84 +1,60 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
-# Create FastAPI app
 app = FastAPI()
 
-
-# Global students list
+# In-memory student storage
 students = [
-    {"id": 1, "name": "Nikita", "city": "Sundernagar"},
-    {"id": 2, "name": "Saurabh", "city": "Solan"},
-    {"id": 3, "name": "Rahul", "city": "Shimla"},
-    {"id": 4, "name": "Priya", "city": "Mandi"},
-    {"id": 5, "name": "Aman", "city": "Kullu"},
-    {"id": 6, "name": "Neha", "city": "Chandigarh"},
-    {"id": 7, "name": "Rohit", "city": "Bilaspur"},
-    {"id": 8, "name": "Anjali", "city": "Hamirpur"},
-    {"id": 9, "name": "Vikas", "city": "Kangra"},
-    {"id": 10, "name": "Pooja", "city": "Una"},
-    {"id": 11, "name": "Deepak", "city": "Manali"},
-    {"id": 12, "name": "Simran", "city": "Palampur"},
+    {"id": 1, "name": "nikita", "city": "sundernagar"},
+    {"id": 2, "name": "saurabh", "city": "solan"},
+    {"id": 3, "name": "palak", "city": "Hamirpur"},
+    {"id": 4, "name": "rahul", "city": "shimla"},
+    {"id": 5, "name": "priya", "city": "mandi"},
+    {"id": 6, "name": "aman", "city": "kullu"},
+    {"id": 7, "name": "neha", "city": "bilaspur"},
+    {"id": 8, "name": "rohit", "city": "una"},
+    {"id": 9, "name": "simran", "city": "kangra"},
+    {"id": 10, "name": "karan", "city": "chamba"},
+    {"id": 11, "name": "mehak", "city": "manali"},
+    {"id": 12, "name": "arjun", "city": "dharamshala"}
 ]
 
 
-# Home route
+class Student(BaseModel):
+    id: int
+    name: str
+    city: str
+
+# GET /
 @app.get("/")
 def home():
     return {"message": "Welcome to my first API"}
 
-
-# GET all students
+# GET /students
 @app.get("/students")
 def get_students():
-    return {
-        "total": len(students),
-        "students": students
-    }
+    return {"total": len(students), "students": students}
 
-
-# POST - create new student
+# POST /students  → add one student
 @app.post("/students")
-def create_student(student: dict):
+def create_student(student: Student):
+    students.append(student.model_dump())
+    return {"message": "Student created", "student": student}
 
-    students.append(student)
-
-    return {
-        "message": "A new student was created",
-        "student": student
-    }
-
-
-# PUT - update student
+# PUT /students/{student_id}  → update one student
 @app.put("/students/{student_id}")
-def update_student(student_id: int, updated_data: dict):
+def update_student(student_id: int, updated: Student):
+    for i, s in enumerate(students):
+        if s["id"] == student_id:
+            students[i] = updated.model_dump()
+            return {"message": "Student updated", "student": updated}
+    raise HTTPException(status_code=404, detail="Student not found")
 
-    for student in students:
-
-        if student["id"] == student_id:
-
-            student.update(updated_data)
-
-            return {
-                "message": "Student updated",
-                "student": student
-            }
-
-    return {"message": "Student not found"}
-
-
-# DELETE - delete student
+# DELETE /students/{student_id}  → delete one student
 @app.delete("/students/{student_id}")
 def delete_student(student_id: int):
-
-    for student in students:
-
-        if student["id"] == student_id:
-
-            students.remove(student)
-
-            return {
-                "message": "Student deleted",
-                "student": student
-            }
-
-    return {"message": "Student not found"}
+    for i, s in enumerate(students):
+        if s["id"] == student_id:
+            removed = students.pop(i)
+            return {"message": "Student deleted", "student": removed}
+    raise HTTPException(status_code=404, detail="Student not found")
